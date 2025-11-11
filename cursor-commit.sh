@@ -138,9 +138,45 @@ echo ""
 echo -e "${GREEN}✓ Selected message:${NC} $selected_message"
 echo ""
 
-# Commit with the selected message
+# Ask if user wants to modify the message
+echo -e "${BLUE}Do you want to modify this message? [y/N]:${NC} "
+read -r modify_choice
+
+if [[ "$modify_choice" =~ ^[Yy]$ ]]; then
+    echo ""
+    # Create a temporary file with the selected message
+    temp_file=$(mktemp /tmp/cursor-commit.XXXXXX)
+    echo "$selected_message" > "$temp_file"
+    
+    echo -e "${YELLOW}Opening vim to modify commit message...${NC}"
+    echo -e "${YELLOW}Edit, then save and quit (:wq) when done.${NC}"
+    echo ""
+    
+    # Open vim
+    vim "$temp_file"
+    
+    # Read the edited message
+    edited_message=$(cat "$temp_file")
+    rm -f "$temp_file"
+    
+    # If the user cleared the message, keep the original
+    if [ -z "$edited_message" ]; then
+        echo -e "${YELLOW}⚠️  Empty message, using original${NC}"
+        final_message="$selected_message"
+    else
+        final_message="$edited_message"
+        echo ""
+        echo -e "${GREEN}✓ Updated message:${NC} $final_message"
+    fi
+else
+    final_message="$selected_message"
+fi
+
+echo ""
+
+# Commit with the final message
 echo -e "${BLUE}💾 Committing changes...${NC}"
-if git commit -m "$selected_message"; then
+if git commit -m "$final_message"; then
     echo ""
     echo -e "${GREEN}✅ Successfully committed!${NC}"
     echo ""
